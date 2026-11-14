@@ -1,0 +1,103 @@
+% Simplified pipeline figure: intervention pipeline only (Phase 2)
+% Compile: pdflatex pipeline_figure_simple.tex
+\documentclass[tikz,border=5pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\begin{document}
+
+\definecolor{modelcol}{HTML}{4472C4}
+\definecolor{embcol}{HTML}{5B9BD5}
+\definecolor{saecol}{HTML}{ED7D31}
+\definecolor{matchcol}{HTML}{70AD47}
+\definecolor{unmatchcol}{HTML}{C00000}
+\definecolor{transfercol}{HTML}{7030A0}
+\definecolor{datacol}{HTML}{A5A5A5}
+\definecolor{panelbg}{HTML}{F2F2F2}
+
+\begin{tikzpicture}[
+    >=Stealth,
+    node distance=0.6cm and 0.9cm,
+    box/.style={draw, rounded corners=2pt, minimum height=0.7cm,
+                minimum width=1.3cm, font=\small\sffamily, thick,
+                fill=#1!15, draw=#1!80},
+    box/.default=black,
+    data/.style={box=datacol, minimum width=1.5cm},
+    model/.style={box=modelcol, minimum width=2.0cm},
+    sae/.style={box=saecol},
+    matched/.style={box=matchcol},
+    unmatched/.style={box=unmatchcol},
+    transfer/.style={box=transfercol},
+    arr/.style={->, thick, draw=black!70},
+    phase/.style={font=\normalsize\sffamily\bfseries, text=black!60},
+    sublabel/.style={font=\scriptsize\sffamily, text=black!50},
+]
+
+% --- Data ---
+\node[data] (testdata) {TabArena};
+\node[sublabel, below=0pt of testdata] {51 datasets};
+
+% --- Row 1: Baseline S (strong) ---
+\node[model, right=1.1cm of testdata, yshift=1.6cm] (tfmS_base) {TFM $S$ {\scriptsize(strong)}};
+\node[box=modelcol, right=2.2cm of tfmS_base, minimum width=1.3cm] (predS) {Pred $S$};
+
+% --- Row 2: Baseline W (weak) ---
+\node[model, right=1.1cm of testdata, yshift=0.8cm] (tfmW_base) {TFM $W$ {\scriptsize(weak)}};
+\node[box=modelcol, right=2.2cm of tfmW_base, minimum width=1.3cm] (predW) {Pred $W$};
+
+% --- Row 3: Extract from S ---
+\node[model, right=1.1cm of testdata, yshift=-0.2cm] (tfmS_front) {TFM $S$ $[:\!\ell_S]$};
+\node[sae, right=of tfmS_front] (saeS) {SAE $S$};
+
+% --- Row 4: Extract from W ---
+\node[model, right=1.1cm of testdata, yshift=-1.2cm] (tfmW_front) {TFM $W$ $[:\!\ell_W]$};
+\node[sae, right=of tfmW_front] (saeW) {SAE $W$};
+
+% --- Match the two dictionaries; the unmatched set (S only) comes out ---
+\node[matched, minimum width=1.1cm] at ($(saeS)!0.5!(saeW) + (1.9cm,0)$) (match) {match};
+\node[unmatched, right=0.5cm of match, minimum width=1.7cm] (conS) {Unmatched ($S$)};
+
+% --- Tails (re-run downstream layers), aligned with each model's extraction row ---
+\coordinate (tailx) at ($(conS.east)+(2.1cm,0)$);
+\node[model, minimum width=1.6cm] at (tailx |- saeS) (tfmS_tail) {TFM $S$ $[\ell_S\!:]$};
+\node[model, minimum width=1.6cm] at (tailx |- saeW) (tfmW_tail) {TFM $W$ $[\ell_W\!:]$};
+\node[box=matchcol, right=0.6cm of tfmS_tail, minimum width=1.3cm] (predSp) {Pred $S'$};
+\node[box=transfercol, right=0.6cm of tfmW_tail, minimum width=1.3cm] (predWp) {Pred $W'$};
+
+% --- Result: ordering of true-class probability (replaces scatter) ---
+\node[draw, thick, rounded corners=2pt, fill=white, align=left,
+      inner sep=5pt, font=\small\sffamily] (result) at ($(predSp)+(0,1.7cm)$)
+    {\textcolor{unmatchcol}{\textbf{ablate:}}\ \ Pred $S > {}$Pred $S' \approx {}$Pred $W$\\[3pt]
+     \textcolor{transfercol}{\textbf{transfer:}}\ Pred $W < {}$Pred $W' \approx {}$Pred $S$};
+\node[sublabel, below=1pt of result] {Pred $=$ predicted prob.\ of true class};
+
+% --- Arrows ---
+\draw[arr] (testdata.east) -- ++(0.25,0) |- (tfmS_base.west);
+\draw[arr] (testdata.east) -- ++(0.25,0) |- (tfmW_base.west);
+\draw[arr] (testdata.east) -- ++(0.25,0) |- (tfmS_front.west);
+\draw[arr] (testdata.east) -- ++(0.25,0) |- (tfmW_front.west);
+
+\draw[arr, draw=black!40] (tfmS_base) -- (predS);
+\draw[arr, draw=black!40] (tfmW_base) -- (predW);
+
+\draw[arr] (tfmS_front) -- (saeS);
+\draw[arr] (tfmW_front) -- (saeW);
+\draw[arr] (saeS.east) to[out=0,in=180] (match.west);
+\draw[arr] (saeW.east) to[out=0,in=180] (match.west);
+\draw[arr] (match) -- (conS);
+
+% Ablation: bend up into S's own downstream layers
+\draw[arr, draw=unmatchcol!80] (conS.east) to[out=0,in=180] node[sublabel, pos=0.42, fill=panelbg, inner sep=1.5pt] {ablate} (tfmS_tail.west);
+\draw[arr] (tfmS_tail) -- (predSp);
+% Transfer: bend down into W's downstream layers
+\draw[arr, draw=transfercol!80] (conS.east) to[out=0,in=180] node[sublabel, pos=0.42, fill=panelbg, inner sep=1.5pt] {transfer} (tfmW_tail.west);
+\draw[arr] (tfmW_tail) -- (predWp);
+
+% --- Background panel ---
+\begin{scope}[on background layer]
+    \node[fit=(testdata)(result)(predS)(predW)(predSp)(predWp)(tfmW_front)(tfmW_tail)(conS)(tfmS_base),
+          fill=panelbg, rounded corners=6pt, inner xsep=10pt, inner ysep=8pt] {};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

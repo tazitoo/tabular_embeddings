@@ -29,6 +29,9 @@ TD_DIR = Path(str(FORWARD_ABLATION_DIR)).parent / "transfer_decomposition"
 OUTPUT_PATH = PROJECT_ROOT / "output" / "figures" / "transfer_decomposition.pdf"
 M_GRID = (1, 2, 5, 10, 20, 50)
 M_LABELS = [str(m) for m in M_GRID] + ["|U|"]
+# |U| endpoint drawn as a categorical tick one log-step past 50 (no numeric x):
+# it is each arm's full pool, a per-arm count, not a single shared number.
+X_U = 125
 
 # (label, tag, arm, color, linestyle, marker). Labels parallel the ablation panel
 # ("importance, dataset, none") with the transfer MECHANISM prepended:
@@ -36,12 +39,12 @@ M_LABELS = [str(m) for m in M_GRID] + ["|U|"]
 # transfer mechanism: ridge map / shuffled-landmark ridge / random map / random-
 # init SAE (dictionary). Ordered as a degradation story (top -> bottom).
 CURVES = [
-    ("ridge, importance, dataset",      "ridge",       "imp_ds",  "#0072B2", "-",  "s"),
-    ("shuffled, importance, dataset",   "shuffled",    "imp_ds",  "#0072B2", "--", "D"),
-    ("procrustes, importance, dataset", "procrustes",  "imp_ds",  "#CC79A7", "-.", "v"),
-    ("random map, importance, dataset", "random_orth", "imp_ds",  "#009E73", ":",  "^"),
-    ("ridge, random SAE, importance, dataset", "ridge_random","imp_ds", "#999999", "--", "o"),
-    ("ridge, importance, row",          "ridge",       "imp_row", "#D55E00", "-",  "o"),
+    ("learned ridge",       "ridge",       "imp_ds",  "#0072B2", "-",  "s"),
+    ("shuffled ridge",      "shuffled",    "imp_ds",  "#0072B2", "--", "D"),
+    ("Procrustes",          "procrustes",  "imp_ds",  "#CC79A7", "-.", "v"),
+    ("random map",          "random_orth", "imp_ds",  "#009E73", ":",  "^"),
+    ("random dict.",        "ridge_random","imp_ds", "#999999", "--", "o"),
+    ("per-row ridge",       "ridge",       "imp_row", "#D55E00", "-",  "o"),
 ]
 GREEDY_COLOR = "#000000"
 
@@ -109,7 +112,7 @@ def main():
             continue
         meanU = float(U.mean())
         n_ds = max(n_ds, len(U))
-        xs = np.array(list(M_GRID) + [meanU])
+        xs = np.array(list(M_GRID) + [X_U])
         med = np.array([np.median(med_d[lab]) for lab in M_LABELS])
         p25 = np.array([np.percentile(med_d[lab], 25) for lab in M_LABELS])
         p75 = np.array([np.percentile(med_d[lab], 75) for lab in M_LABELS])
@@ -132,7 +135,7 @@ def main():
     gc, k = _greedy_disk()
     if gc is not None:
         ax.axhline(np.median(gc), color=GREEDY_COLOR, linewidth=1.3,
-                   label="ridge, importance, row, greedy")
+                   label="greedy")
         ax.axvline(np.median(k), color=GREEDY_COLOR, linewidth=0.9,
                    linestyle=":", alpha=0.5)   # full-height median-k guide
 
@@ -151,13 +154,13 @@ def main():
     # legend above the panel in a few rows (title/counts/caveats go in the caption:
     # map varies, dataset-sign none arms, mitra-recipient datasets excluded)
     # two columns (shorter labels, 'none' dropped -> x-axis says no search)
-    ax.legend(fontsize=6.0, loc="lower center", bbox_to_anchor=(0.5, 1.01),
-              ncol=2, columnspacing=1.1, handletextpad=0.4, framealpha=0.9)
+    ax.legend(fontsize=6.5, loc="lower left", bbox_to_anchor=(0, 1.01, 1, 0.12),
+              mode="expand", ncol=3, columnspacing=1.0, handletextpad=0.4, framealpha=0.9)
 
     axs.set_ylim(0, 0.5)
     axs.set_ylabel("frac. wrong\ndirection", fontsize=8)
-    axs.set_xticks(list(M_GRID) + [meanU])
-    axs.set_xticklabels([str(m) for m in M_GRID] + [f"|U|\n≈{meanU:.0f}"], fontsize=8)
+    axs.set_xticks(list(M_GRID) + [X_U])
+    axs.set_xticklabels([str(m) for m in M_GRID] + ["|U|"], fontsize=8)
     axs.set_xlabel("concepts injected  (top-m, no search)", fontsize=9)
     axs.tick_params(labelsize=8)
 

@@ -44,14 +44,18 @@ OUTPUT_PATH = PROJECT_ROOT / "output" / "figures" / "pipeline_knob_ablation.pdf"
 
 M_GRID = (1, 2, 5, 10, 20, 50)          # the fixed top-m points
 M_LABELS = [str(m) for m in M_GRID] + ["|U|"]
+# The |U| endpoint is each arm's FULL pool: per-row the row's own candidate list,
+# per-dataset the shared set. These are different counts, so we draw it as a
+# categorical tick one log-step past 50 (no numeric x) rather than at a mean count.
+X_U = 125
 
 # Okabe-Ito (colorblind-safe), one hue per none arm; trained solid, random dashed.
 # labels drop the selection field 'none' (x-axis says no search); trained SAE is
 # solid, random SAE dashed (swatch in the legend).
 ARMS = [
-    ("importance, row",     "imp_row", "#D55E00", "o"),   # vermillion
-    ("importance, dataset", "imp_ds",  "#0072B2", "s"),   # blue
-    ("uniform, dataset",    "uni_ds",  "#009E73", "^"),   # bluish green
+    ("per-row importance",  "imp_row", "#D55E00", "o"),   # vermillion
+    ("shared importance",   "imp_ds",  "#0072B2", "s"),   # blue
+    ("shared random",       "uni_ds",  "#009E73", "^"),   # bluish green
 ]
 PAPER_GREEDY_COLOR = "#000000"          # black  -- the paper's reported result
 UNI_GREEDY_COLOR = "#CC79A7"            # reddish purple -- uninformed search
@@ -133,7 +137,7 @@ def _stats(data, key):
     med_d = data["med"][key]        # {lab: per-dataset medians}
     frac_d = data["frac"][key]      # {lab: per-dataset frac(<0)}
     meanU = float(data["U"].mean())
-    xs = np.array(list(M_GRID) + [meanU])
+    xs = np.array(list(M_GRID) + [X_U])
     med = np.array([np.median(med_d[lab]) for lab in M_LABELS])
     p25 = np.array([np.percentile(med_d[lab], 25) for lab in M_LABELS])
     p75 = np.array([np.percentile(med_d[lab], 75) for lab in M_LABELS])
@@ -184,15 +188,15 @@ def main():
     kmarks = []
     if pg_gc is not None:
         ax.axhline(np.median(pg_gc), color=PAPER_GREEDY_COLOR, linewidth=1.3,
-                   label="importance, row, greedy")
+                   label="greedy (importance)")
         kmarks.append((np.median(pg_k), PAPER_GREEDY_COLOR))
     if trained["uni_gc_med"] is not None:
         ax.axhline(np.median(trained["uni_gc_med"]), color=UNI_GREEDY_COLOR,
-                   linewidth=1.3, linestyle="-.", label="uniform, row, greedy")
+                   linewidth=1.3, linestyle="-.", label="greedy (uniform)")
         kmarks.append((np.median(trained["uni_k_med"]), UNI_GREEDY_COLOR))
     if rg_gc is not None:
         ax.axhline(np.median(rg_gc), color=RANDOM_GREEDY_COLOR, linewidth=1.3,
-                   linestyle=":", label="random SAE, importance, row, greedy")
+                   linestyle=":", label="greedy (random dict.)")
     # median-k of each greedy arm, full-height so you can read where the search
     # lands against the top-m none curves (importance k=2 vs uniform k=6)
     for kval, color in kmarks:
@@ -222,16 +226,16 @@ def main():
     handles += [Line2D([0], [0], color="#444444", linestyle="-", linewidth=1.3),
                 Line2D([0], [0], color="#444444", linestyle="--", linewidth=1.3)]
     labels += ["trained SAE", "random SAE"]
-    ax.legend(handles, labels, fontsize=6.0, loc="lower center",
-              bbox_to_anchor=(0.5, 1.01), ncol=2, columnspacing=1.1,
-              handletextpad=0.4, framealpha=0.9)
+    ax.legend(handles, labels, fontsize=6.5, loc="lower left",
+              bbox_to_anchor=(0, 1.01, 1, 0.12), mode="expand", ncol=3,
+              columnspacing=1.0, handletextpad=0.4, framealpha=0.9)
 
     # ── frac(gc<0) strip ──
     meanU = float(trained["U"].mean())
     axs.set_ylim(0, 0.5)
     axs.set_ylabel("frac. wrong\ndirection", fontsize=8)
-    axs.set_xticks(list(M_GRID) + [meanU])
-    axs.set_xticklabels([str(m) for m in M_GRID] + [f"|U|\n≈{meanU:.0f}"], fontsize=8)
+    axs.set_xticks(list(M_GRID) + [X_U])
+    axs.set_xticklabels([str(m) for m in M_GRID] + ["|U|"], fontsize=8)
     axs.set_xlabel("concepts ablated  (top-m, no search)", fontsize=9)
     axs.tick_params(labelsize=8)
 
@@ -243,6 +247,11 @@ def main():
           f"random datasets={random['n_ds'] if random else 0}")
     if pg_gc is not None:
         print(f"paper greedy: median gc={np.median(pg_gc):.3f}  median k={np.median(pg_k):.0f}")
+    if trained["uni_gc_med"] is not None:
+        print(f"uniform greedy: median gc={np.median(trained['uni_gc_med']):.3f}  "
+              f"median k={np.median(trained['uni_k_med']):.0f}")
+    if rg_gc is not None:
+        print(f"random-SAE greedy: median gc={np.median(rg_gc):.3f}  median k={np.median(rg_k):.0f}")
 
 
 if __name__ == "__main__":
