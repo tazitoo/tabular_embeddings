@@ -252,6 +252,10 @@ def main():
               f"median k={np.median(trained['uni_k_med']):.0f}")
     if rg_gc is not None:
         print(f"random-SAE greedy: median gc={np.median(rg_gc):.3f}  median k={np.median(rg_k):.0f}")
+    for key, name in [("imp_row", "per-row importance"), ("imp_ds", "shared importance"),
+                      ("uni_ds", "shared random")]:
+        v = trained["med"][key]["5"]
+        print(f"no-search {name} m=5: median gc={np.median(v):.3f}")
 
 
 if __name__ == "__main__":
