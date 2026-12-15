@@ -38,6 +38,8 @@ MAX_PER_DATASET = 500
 SEED = 42
 
 OUTPUT_TEX = Path(__file__).parent / "cka_table.tex"
+# One row per (dataset, model pair): the values the table averages.
+OUTPUT_PER_DATASET = PROJECT_ROOT / "output" / "cka_per_dataset.csv"
 
 
 def load_embeddings(
@@ -65,18 +67,21 @@ def compute_cka_matrix(
     layer_keys: Dict[str, str],
     model_names: List[str],
     datasets: List[str],
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> Tuple[np.ndarray, np.ndarray, List[Tuple[str, str, str, float, int]]]:
     """Compute pairwise CKA averaged across datasets.
 
     Returns:
         mean_matrix: (n_models, n_models) mean CKA across datasets
         std_matrix:  (n_models, n_models) std of CKA across datasets
+        records:     (dataset, model_a, model_b, cka, n_samples) per dataset
+                     and pair, NaN CKA included
     """
     n = len(model_names)
     pairs = [(i, j) for i in range(n) for j in range(i + 1, n)]
 
     # Pre-collect per-pair CKA values across datasets
     pair_scores: Dict[Tuple[int, int], List[float]] = {p: [] for p in pairs}
+    records: List[Tuple[str, str, str, float, int]] = []
 
     for ds_idx, ds in enumerate(datasets):
         if (ds_idx + 1) % 10 == 0 or ds_idx == 0:
@@ -95,6 +100,7 @@ def compute_cka_matrix(
         # CKA for each pair
         for i, j in pairs:
             cka = centered_kernel_alignment(embs[model_names[i]], embs[model_names[j]])
+            records.append((ds, model_names[i], model_names[j], float(cka), n_samples))
             if not np.isnan(cka):
                 pair_scores[(i, j)].append(cka)
 
@@ -112,7 +118,7 @@ def compute_cka_matrix(
         mean_matrix[i, j] = mean_matrix[j, i] = mean_val
         std_matrix[i, j] = std_matrix[j, i] = std_val
 
-    return mean_matrix, std_matrix
+    return mean_matrix, std_matrix, records
 
 
 def generate_latex_table(
@@ -199,9 +205,16 @@ def main():
 
     # ── Compute CKA matrix ───────────────────────────────────────────────
     print("Computing pairwise CKA (per-dataset, then averaged)...")
-    mean_matrix, std_matrix = compute_cka_matrix(
+    mean_matrix, std_matrix, records = compute_cka_matrix(
         emb_dirs, layer_keys, model_names, common_datasets
     )
+
+    OUTPUT_PER_DATASET.parent.mkdir(parents=True, exist_ok=True)
+    with open(OUTPUT_PER_DATASET, "w") as f:
+        f.write("dataset,model_a,model_b,cka,n_samples\n")
+        for ds, a, b, cka, n_samples in records:
+            f.write(f"{ds},{a},{b},{cka:.6f},{n_samples}\n")
+    print(f"Per-dataset CKA ({len(records)} rows) saved to {OUTPUT_PER_DATASET}")
 
     # ── Print summary to stdout ──────────────────────────────────────────
     n = len(model_names)
