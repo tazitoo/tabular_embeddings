@@ -21,10 +21,11 @@ import numpy as np
 
 from scripts._project_root import PROJECT_ROOT
 from scripts.intervention.concept_performance_diagnostic import DISPLAY_NAMES
+from scripts.round_paths import FORWARD_ABLATION_DIR
 
 MODELS_CLS = ["tabpfn", "mitra", "tabicl", "tabicl_v2", "tabdpt", "carte"]
 MODELS_REG = ["tabpfn", "mitra", "tabicl_v2", "tabdpt", "carte"]
-SWEEP_DIR = PROJECT_ROOT / "output" / "ablation_sweep"
+SWEEP_DIR = FORWARD_ABLATION_DIR
 OUTPUT_DIR = PROJECT_ROOT / "output" / "figures" / "ablation_sweep"
 SPLITS_PATH = PROJECT_ROOT / "output" / "sae_training_round9" / "tabarena_splits.json"
 

@@ -32,9 +32,9 @@ import numpy as np
 from data.extended_loader import TABARENA_DATASETS
 from scripts._project_root import PROJECT_ROOT
 from scripts.paper._paper_repo import paper_figure_path
+from scripts.round_paths import DEFAULT_MATCHING_FILE, IMPORTANCE_DIR
 
-IMPORTANCE_DIR = PROJECT_ROOT / "output" / "perrow_importance"
-MATCHING_FILE = PROJECT_ROOT / "output" / "sae_feature_matching_mnn_floor_p90.json"
+MATCHING_FILE = DEFAULT_MATCHING_FILE
 OUT_DIR = PROJECT_ROOT / "output" / "figures"
 
 MODELS = ["carte", "mitra", "tabdpt", "tabicl", "tabicl_v2", "tabpfn"]

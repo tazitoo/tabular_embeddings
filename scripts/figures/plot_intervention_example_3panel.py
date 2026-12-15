@@ -33,9 +33,10 @@ import numpy as np
 
 from scripts._project_root import PROJECT_ROOT
 from scripts.paper._paper_repo import paper_figure_path
+from scripts.round_paths import FORWARD_ABLATION_DIR, FORWARD_DELTAS_DIR, IMPORTANCE_DIR
 
-ABLATION_DIR = PROJECT_ROOT / "output" / "ablation_sweep_tols"
-TRANSFER_DIR = PROJECT_ROOT / "output" / "transfer_global_mnnp90_trained_tols"
+ABLATION_DIR = FORWARD_ABLATION_DIR
+TRANSFER_DIR = FORWARD_DELTAS_DIR
 OUTPUT_DIR = PROJECT_ROOT / "output" / "figures"
 
 DISPLAY_NAMES = {
@@ -86,7 +87,7 @@ def _load_baseline_preds_tied(dataset: str, model_a: str, model_b: str):
 
     Returns (p_a, p_b, y, is_regression) or None when a model is broken.
     """
-    imp_dir = PROJECT_ROOT / "output" / "perrow_importance"
+    imp_dir = IMPORTANCE_DIR
     pa = imp_dir / model_a / f"{dataset}.npz"
     pb = imp_dir / model_b / f"{dataset}.npz"
     if not pa.exists() or not pb.exists():
@@ -111,7 +112,7 @@ def _broken_model(dataset: str, model_a: str, model_b: str) -> str | None:
     Returns the broken model name, or None if neither is (caller will treat
     as generic degenerate — e.g. truly tied pair).
     """
-    imp_dir = PROJECT_ROOT / "output" / "perrow_importance"
+    imp_dir = IMPORTANCE_DIR
     for m in (model_a, model_b):
         p = imp_dir / m / f"{dataset}.npz"
         if not p.exists():

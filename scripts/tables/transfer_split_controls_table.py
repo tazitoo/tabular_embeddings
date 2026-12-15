@@ -27,7 +27,7 @@ from scripts.figures.plot_transfer_decomposition import TD_DIR
 
 BASE = TD_DIR.parent / "transfer_decomposition"
 OUT_TEX = PROJECT_ROOT / "scripts" / "tables" / "transfer_split_controls_table.tex"
-PAPER_TABLES = Path("/Volumes/Samsung2TB/src/iclr_2027/tables")
+from scripts.paper._paper_repo import PAPER_TABLES
 
 
 def _clip01(a):

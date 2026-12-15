@@ -21,12 +21,12 @@ from pathlib import Path
 
 import numpy as np
 
-from scripts._project_root import PROJECT_ROOT
 from scripts.paper._paper_repo import paper_table_path
+from scripts.round_paths import FORWARD_DELTAS_DIR, FORWARD_DELTAS_RANDOM_DIR
 from scripts.tables._rank_depth_acc import rank_depth_counts
 
-SWEEP_DIR = PROJECT_ROOT / "output" / "transfer_global_mnnp90_trained_tols"
-RANDOM_DIR = PROJECT_ROOT / "output" / "transfer_global_mnnp90_random"
+SWEEP_DIR = FORWARD_DELTAS_DIR
+RANDOM_DIR = FORWARD_DELTAS_RANDOM_DIR
 OUTPUT_TEX = Path(__file__).parent / "transfer_summary.tex"
 PAPER_OUTPUT_TEX = paper_table_path("transfer_summary.tex")
 

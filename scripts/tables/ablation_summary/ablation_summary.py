@@ -11,7 +11,7 @@ transfer table.
 acc = (concepts ablated) / (concepts tried), pooled over strong-win rows.
 "Tried" is the candidate set the greedy ranks per row: unmatched, firing,
 positive-importance concepts (row_feature_drops > 0 implies the concept
-fires), read from output/perrow_importance/<strong>/<dataset>.npz. This is the
+fires), read from the round's perrow_importance/<strong>/<dataset>.npz. This is the
 ablation analogue of the transfer table's firing-unmatched acceptance pool.
 
 Usage:
@@ -23,12 +23,12 @@ from pathlib import Path
 
 import numpy as np
 
-from scripts._project_root import PROJECT_ROOT
 from scripts.paper._paper_repo import paper_table_path
+from scripts.round_paths import FORWARD_ABLATION_DIR, FORWARD_ABLATION_RANDOM_DIR
 from scripts.tables._rank_depth_acc import rank_depth_counts
 
-SWEEP_DIR = PROJECT_ROOT / "output" / "ablation_sweep_tols"
-RANDOM_DIR = PROJECT_ROOT / "output" / "ablation_sweep_random_tols"
+SWEEP_DIR = FORWARD_ABLATION_DIR
+RANDOM_DIR = FORWARD_ABLATION_RANDOM_DIR
 OUTPUT_TEX = Path(__file__).parent / "ablation_summary.tex"
 PAPER_OUTPUT_TEX = paper_table_path("section4_summary.tex")
 

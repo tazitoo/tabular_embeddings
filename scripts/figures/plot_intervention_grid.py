@@ -34,12 +34,13 @@ from scripts.figures.plot_intervention_example_3panel import (
     draw_intervention_cell,
 )
 from scripts.paper._paper_repo import paper_figure_path
+from scripts.round_paths import FORWARD_ABLATION_DIR, FORWARD_DELTAS_DIR
 
 MODELS_CLS = ["tabpfn", "mitra", "tabicl", "tabicl_v2", "tabdpt", "carte"]
 MODELS_REG = ["tabpfn", "mitra", "tabicl_v2", "tabdpt", "carte"]
 
-ABLATION_DIR = PROJECT_ROOT / "output" / "ablation_sweep_tols"
-TRANSFER_DIR = PROJECT_ROOT / "output" / "transfer_global_mnnp90_trained_tols"
+ABLATION_DIR = FORWARD_ABLATION_DIR
+TRANSFER_DIR = FORWARD_DELTAS_DIR
 OUTPUT_DIR = PROJECT_ROOT / "output" / "figures" / "intervention_grid"
 SPLITS_PATH = PROJECT_ROOT / "output" / "sae_training_round9" / "tabarena_splits.json"
 

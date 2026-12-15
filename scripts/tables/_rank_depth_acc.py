@@ -18,10 +18,8 @@ Counts are pooled over the strong-win rows of one (pair, dataset).
 """
 import numpy as np
 
-from scripts._project_root import PROJECT_ROOT
 from scripts.intervention.ablation_sweep import get_unmatched_features
-
-IMPORTANCE_DIR = PROJECT_ROOT / "output" / "perrow_importance"
+from scripts.round_paths import IMPORTANCE_DIR
 
 
 def rank_depth_counts(data, strong, weak, dataset, use_abs):

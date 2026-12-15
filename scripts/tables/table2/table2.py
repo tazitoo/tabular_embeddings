@@ -2,7 +2,7 @@
 """
 Table 2: Pairwise Procrustes residuals between tabular foundation models.
 
-Computes normalized Procrustes distance for all model pairs from the round10
+Computes normalized Procrustes distance for all model pairs from the current round's
 SAE training corpus (one pooled NPZ per model at its optimal extraction layer).
 TabICL and HyperFast are classification-only; for the 8-model matrix the rows
 are restricted to the 38 classification datasets that all eight models share.
@@ -18,6 +18,8 @@ from typing import Dict, List, Tuple
 import numpy as np
 
 from scripts._project_root import PROJECT_ROOT
+from scripts.paper._paper_repo import paper_table_path
+from scripts.round_paths import sae_training_dir
 
 from analysis.similarity import procrustes_align
 
@@ -33,15 +35,15 @@ MODEL_CONFIGS = [
     ("Tabula-8B", "tabula8b"),
 ]
 
-ROUND10_DIR = PROJECT_ROOT / "output" / "sae_training_round10"
+SAE_TEST_DIR = sae_training_dir()
 OUTPUT_TEX = Path(__file__).parent / "procrustes_table.tex"
 
 
-def load_round10(name: str) -> Dict:
-    """Load a round10 SAE-test NPZ and return the embeddings keyed by
+def load_sae_test(name: str) -> Dict:
+    """Load a model's SAE-test NPZ and return the embeddings keyed by
     (dataset, row_index) for cross-model row matching.
     """
-    path = ROUND10_DIR / f"{name}_taskaware_sae_test.npz"
+    path = SAE_TEST_DIR / f"{name}_taskaware_sae_test.npz"
     if not path.exists():
         raise FileNotFoundError(f"missing: {path}")
     data = np.load(path, allow_pickle=True)
@@ -140,11 +142,11 @@ def generate_latex_table(
 
 
 def main():
-    print("Loading round10 SAE-test NPZs…")
+    print("Loading SAE-test NPZs…")
     data = {}
     for display, fname in MODEL_CONFIGS:
         try:
-            data[display] = load_round10(fname)
+            data[display] = load_sae_test(fname)
             n = data[display]["embeddings"].shape[0]
             d = data[display]["embeddings"].shape[1]
             print(f"  {display:<10s}: rows={n:>5d} dim={d:>5d} datasets={len(data[display]['datasets'])}")
@@ -183,7 +185,7 @@ def main():
     tex = generate_latex_table(matrix, names, n_datasets, n_samples)
     OUTPUT_TEX.write_text(tex)
     print(f"\nSaved {OUTPUT_TEX}")
-    paper_path = Path.home() / "src" / "tabular_embedding_paper" / "tables" / "procrustes_table.tex"
+    paper_path = paper_table_path("procrustes_table.tex")
     if paper_path.parent.exists():
         paper_path.write_text(tex)
         print(f"Also wrote {paper_path}")

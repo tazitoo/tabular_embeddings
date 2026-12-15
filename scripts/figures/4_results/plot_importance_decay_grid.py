@@ -25,6 +25,7 @@ import importlib
 
 from scripts._project_root import PROJECT_ROOT
 from scripts.paper._paper_repo import paper_figure_path
+from scripts.round_paths import FORWARD_ABLATION_DIR, FORWARD_DELTAS_DIR
 
 # Python identifiers can't start with a digit, so `4_results` can't appear
 # in a regular import statement — use importlib to pull the helpers from
@@ -42,8 +43,8 @@ build_matched_sets = _decay.build_matched_sets
 accumulate_rank_curve = _decay.accumulate_rank_curve
 
 OUT_DIR = PROJECT_ROOT / "output" / "figures"
-ABLATION_DIR = PROJECT_ROOT / "output" / "ablation_sweep_tols"
-TRANSFER_DIR = PROJECT_ROOT / "output" / "transfer_global_mnnp90_trained_tols"
+ABLATION_DIR = FORWARD_ABLATION_DIR
+TRANSFER_DIR = FORWARD_DELTAS_DIR
 
 
 def _style_axes(ax, title: str, xlabel: str = "Rank descending") -> None:

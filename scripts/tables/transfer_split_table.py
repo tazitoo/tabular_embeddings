@@ -27,7 +27,7 @@ from scripts.figures.plot_transfer_decomposition import TD_DIR
 
 SPLIT_DIR = TD_DIR.parent / "transfer_decomposition" / "ridge_split"
 OUT_TEX = PROJECT_ROOT / "scripts" / "tables" / "transfer_split_table.tex"
-PAPER_TABLES = Path("/Volumes/Samsung2TB/src/iclr_2027/tables")
+from scripts.paper._paper_repo import PAPER_TABLES
 M_SHOW = ["1", "5", "|U|"]
 # (display, npz key prefix) -- full is the reference row.
 ARMS = [("full injection", "full"), ("on-manifold only", "on"), ("off-manifold only", "off")]

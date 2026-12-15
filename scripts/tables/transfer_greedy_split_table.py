@@ -24,7 +24,7 @@ from scripts.figures.plot_transfer_decomposition import TD_DIR
 
 GS_DIR = TD_DIR.parent / "transfer_decomposition" / "greedy_split"
 OUT_TEX = PROJECT_ROOT / "scripts" / "tables" / "transfer_greedy_split_table.tex"
-PAPER_TABLES = Path.home() / "src" / "tabular_embedding_paper" / "tables"
+from scripts.paper._paper_repo import PAPER_TABLES
 RECIP_NAME = {"tabpfn": "TabPFN", "tabicl": "TabICL", "tabicl_v2": "TabICL-v2",
               "mitra": "Mitra", "tabdpt": "TabDPT", "carte": "CARTE"}
 ORDER = ["tabpfn", "tabicl", "tabicl_v2", "mitra", "tabdpt", "carte"]

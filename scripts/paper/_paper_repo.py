@@ -6,7 +6,7 @@ and the paper repo at PAPER_REPO/figures/<section>/.
 """
 from pathlib import Path
 
-PAPER_REPO = Path("/Users/brian/src/tabular_embedding_paper")
+PAPER_REPO = Path("/Volumes/Samsung2TB/src/icml_2027")
 PAPER_FIGURES = PAPER_REPO / "figures"
 PAPER_TABLES = PAPER_REPO / "tables"
 
