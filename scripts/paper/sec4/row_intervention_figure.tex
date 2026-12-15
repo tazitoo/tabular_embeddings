@@ -1,0 +1,197 @@
+% Row-level ablation & transfer diagram — credit-g row 204
+% carte_vs_mitra: Mitra (strong) vs CARTE (weak), P(good credit)
+% Ablation: 3 concepts removed from Mitra, gc=1.00
+% Transfer: 14 concepts injected into CARTE across 5 steps, gc=1.00
+% Pool: 32 unmatched Mitra features firing on this row (topk=32)
+% Compile: pdflatex row_intervention_figure.tex
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\begin{document}
+
+\definecolor{strongcol}{HTML}{4472C4}
+\definecolor{weakcol}{HTML}{C00000}
+\definecolor{conceptcol}{HTML}{ED7D31}
+\definecolor{poolcol}{HTML}{70AD47}
+\definecolor{transfercol}{HTML}{7030A0}
+\definecolor{panelbg}{HTML}{F2F2F2}
+
+\begin{tikzpicture}[
+    >=Stealth,
+    pred/.style={draw, rounded corners=2pt, minimum height=0.7cm,
+                 minimum width=1.8cm, font=\small\sffamily, thick,
+                 fill=#1!15, draw=#1!80},
+    concept/.style={draw, rounded corners=1pt, minimum height=0.5cm,
+                    minimum width=0.5cm,
+                    font=\scriptsize\sffamily\bfseries, thick,
+                    fill=conceptcol!20, draw=conceptcol!80},
+    tcon/.style={draw, rounded corners=1pt, minimum height=0.5cm,
+                 minimum width=0.5cm,
+                 font=\scriptsize\sffamily\bfseries, thick,
+                 fill=transfercol!20, draw=transfercol!80},
+    pf/.style={draw, rounded corners=1pt, minimum height=0.38cm,
+               minimum width=0.62cm, font=\tiny\sffamily, thick,
+               fill=poolcol!12, draw=poolcol!40},
+    arr/.style={->, thick, draw=black!50},
+    selarr/.style={->, semithick, draw=conceptcol!70, dashed},
+    tselarr/.style={->, semithick, draw=transfercol!60, dashed},
+    note/.style={font=\scriptsize\sffamily, text=black!50},
+    predval/.style={font=\scriptsize\sffamily\bfseries, text=black!70},
+    delta/.style={font=\scriptsize\sffamily, text=black!45},
+]
+
+% ============================================================
+% ABLATION (top)
+% ============================================================
+\node[font=\small\sffamily\bfseries, text=weakcol!80, anchor=west] at (-0.5, 3.0) {\textsf{Ablation}};
+
+% Strong prediction (right)
+\node[pred=strongcol] (ab_strong) at (12.5, 2.3) {\textsf{.852}};
+
+% Weak prediction (left)
+\node[pred=weakcol] (ab_weak) at (0, 2.3) {\textsf{.803}};
+
+% Intermediate predictions
+\node[predval] at (4.0, 2.85) {.808};
+\node[predval] at (7.0, 2.85) {.805};
+\node[predval] at (10.0, 2.85) {.806};
+
+% Ablated concepts (3 steps)
+\node[concept] (ab_c1) at (4.0, 2.3) {$f_{93}$};
+\node[concept] (ab_c2) at (7.0, 2.3) {$f_{317}$};
+\node[concept] (ab_c3) at (10.0, 2.3) {$f_{535}$};
+
+% Arrows: strong -> c3 -> c2 -> c1 -> weak
+\draw[arr, draw=strongcol!50] (ab_strong.west) -- (ab_c3.east);
+\draw[arr] (ab_c3.west) -- (ab_c2.east);
+\draw[arr] (ab_c2.west) -- (ab_c1.east);
+\draw[arr, draw=weakcol!50] (ab_c1.west) -- (ab_weak.east);
+
+% Delta annotations below chain
+\node[delta] at (4.0, 1.78) {$-0.044$};
+\node[delta] at (7.0, 1.78) {$-0.003$};
+\node[delta] at (10.0, 1.78) {$+0.001$};
+
+% ============================================================
+% CONCEPT POOL — 32 features sorted by LOO importance
+% ============================================================
+
+% Row 1 (features 1-16)
+\node[pf] (p34)   at (0.5,  0.3) {$f_{34}$};
+\node[pf] (p63)   at (1.3,  0.3) {$f_{63}$};
+\node[pf] (p95)   at (2.1,  0.3) {$f_{95}$};
+\node[pf] (p204)  at (2.9,  0.3) {$f_{204}$};
+\node[pf] (p93)   at (3.7,  0.3) {$f_{93}$};
+\node[pf] (p1145) at (4.55, 0.3) {$f_{1145}$};
+\node[pf] (p96)   at (5.45, 0.3) {$f_{96}$};
+\node[pf] (p13)   at (6.25, 0.3) {$f_{13}$};
+\node[pf] (p317)  at (7.05, 0.3) {$f_{317}$};
+\node[pf] (p1349) at (7.9,  0.3) {$f_{1349}$};
+\node[pf] (p171)  at (8.75, 0.3) {$f_{171}$};
+\node[pf] (p535)  at (9.55, 0.3) {$f_{535}$};
+\node[pf] (p116)  at (10.35,0.3) {$f_{116}$};
+\node[pf] (p2)    at (11.1, 0.3) {$f_{2}$};
+\node[pf] (p260)  at (11.85,0.3) {$f_{260}$};
+\node[pf] (p940)  at (12.65,0.3) {$f_{940}$};
+
+% Row 2 (features 17-32)
+\node[pf] (p107) at (0.5,  -0.3) {$f_{107}$};
+\node[pf] (p52)  at (1.3,  -0.3) {$f_{52}$};
+\node[pf] (p26)  at (2.1,  -0.3) {$f_{26}$};
+\node[pf] (p29)  at (2.9,  -0.3) {$f_{29}$};
+\node[pf] (p998) at (3.7,  -0.3) {$f_{998}$};
+\node[pf] (p31)  at (4.5,  -0.3) {$f_{31}$};
+\node[pf] (p499) at (5.3,  -0.3) {$f_{499}$};
+\node[pf] (p39)  at (6.1,  -0.3) {$f_{39}$};
+\node[pf] (p23)  at (6.9,  -0.3) {$f_{23}$};
+\node[pf] (p86)  at (7.7,  -0.3) {$f_{86}$};
+\node[pf] (p73)  at (8.5,  -0.3) {$f_{73}$};
+\node[pf] (p37)  at (9.3,  -0.3) {$f_{37}$};
+\node[pf] (p84)  at (10.1, -0.3) {$f_{84}$};
+\node[pf] (p600) at (10.9, -0.3) {$f_{600}$};
+\node[pf] (p88)  at (11.7, -0.3) {$f_{88}$};
+\node[pf] (p55)  at (12.5, -0.3) {$f_{55}$};
+
+% Arrows from pool UP to ablation chain
+\draw[selarr] (p93.north)  -- ++(0,0.45) -| (ab_c1.south);
+\draw[selarr] (p317.north) -- ++(0,0.55) -| (ab_c2.south);
+\draw[selarr] (p535.north) -- ++(0,0.45) -| (ab_c3.south);
+
+% ============================================================
+% TRANSFER (bottom) — 14 features across 5 combinatorial steps
+% ============================================================
+\node[font=\small\sffamily\bfseries, text=transfercol!80, anchor=west] at (-0.5, -1.45) {\textsf{Transfer}};
+
+% Weak prediction (left)
+\node[pred=weakcol] (tr_weak) at (0, -2.2) {\textsf{.803}};
+
+% Strong prediction (right)
+\node[pred=strongcol] (tr_strong) at (12.5, -2.2) {\textsf{.852}};
+
+% All 14 transfer concepts
+\node[tcon] (tc1)  at (1.5,  -2.2) {$f_{63}$};
+\node[tcon] (tc2)  at (2.3,  -2.2) {$f_{95}$};
+\node[tcon] (tc3)  at (3.1,  -2.2) {$f_{204}$};
+\node[tcon] (tc4)  at (3.9,  -2.2) {$f_{96}$};
+\node[tcon] (tc5)  at (4.7,  -2.2) {$f_{317}$};
+\node[tcon] (tc6)  at (5.5,  -2.2) {$f_{171}$};
+\node[tcon] (tc7)  at (6.3,  -2.2) {$f_{116}$};
+\node[tcon] (tc8)  at (7.1,  -2.2) {$f_{31}$};
+\node[tcon] (tc9)  at (7.9,  -2.2) {$f_{499}$};
+\node[tcon] (tc10) at (8.7,  -2.2) {$f_{39}$};
+\node[tcon] (tc11) at (9.5,  -2.2) {$f_{86}$};
+\node[tcon] (tc12) at (10.3, -2.2) {$f_{37}$};
+\node[tcon] (tc13) at (11.1, -2.2) {$f_{600}$};
+
+% Arrows: weak -> chain -> strong
+\draw[arr, draw=weakcol!50] (tr_weak.east) -- (tc1.west);
+\draw[arr, draw=transfercol!30] (tc1.east) -- (tc2.west);
+\draw[arr, draw=transfercol!30] (tc2.east) -- (tc3.west);
+\draw[arr, draw=transfercol!30] (tc3.east) -- (tc4.west);
+\draw[arr, draw=transfercol!30] (tc4.east) -- (tc5.west);
+\draw[arr, draw=transfercol!30] (tc5.east) -- (tc6.west);
+\draw[arr, draw=transfercol!30] (tc6.east) -- (tc7.west);
+\draw[arr, draw=transfercol!30] (tc7.east) -- (tc8.west);
+\draw[arr, draw=transfercol!30] (tc8.east) -- (tc9.west);
+\draw[arr, draw=transfercol!30] (tc9.east) -- (tc10.west);
+\draw[arr, draw=transfercol!30] (tc10.east) -- (tc11.west);
+\draw[arr, draw=transfercol!30] (tc11.east) -- (tc12.west);
+\draw[arr, draw=transfercol!30] (tc12.east) -- (tc13.west);
+\draw[arr, draw=strongcol!50] (tc13.east) -- (tr_strong.west);
+
+% Prediction after step 1 (f_63 does most of the work)
+\node[predval] at (1.5, -2.75) {.851};
+
+% Arrows from pool DOWN to transfer chain
+\draw[tselarr] (p63.south)  -- ++(0,-0.45) -| (tc1.north);
+\draw[tselarr] (p95.south)  -- ++(0,-0.55) -| (tc2.north);
+\draw[tselarr] (p204.south) -- ++(0,-0.45) -| (tc3.north);
+\draw[tselarr] (p96.south)  -- ++(0,-0.50) -| (tc4.north);
+\draw[tselarr] (p317.south) -- ++(0,-0.40) -| (tc5.north);
+\draw[tselarr] (p171.south) -- ++(0,-0.50) -| (tc6.north);
+\draw[tselarr] (p116.south) -- ++(0,-0.45) -| (tc7.north);
+\draw[tselarr] (p31.south)  -- ++(0,-0.40) -| (tc8.north);
+\draw[tselarr] (p499.south) -- ++(0,-0.50) -| (tc9.north);
+\draw[tselarr] (p39.south)  -- ++(0,-0.40) -| (tc10.north);
+\draw[tselarr] (p86.south)  -- ++(0,-0.50) -| (tc11.north);
+\draw[tselarr] (p37.south)  -- ++(0,-0.40) -| (tc12.north);
+\draw[tselarr] (p600.south) -- ++(0,-0.50) -| (tc13.north);
+
+% ============================================================
+% Annotations
+% ============================================================
+
+\node[font=\scriptsize\sffamily, text=black!40, anchor=west]
+    at (-0.5, 3.5) {credit-g, row 204 \quad $P(\text{good credit})$};
+
+% Background
+\begin{scope}[on background layer]
+    \node[fit=(ab_weak)(ab_strong)(tr_weak)(tr_strong)(p34)(p940)(p55),
+          fill=panelbg, rounded corners=6pt, inner xsep=14pt, inner ysep=22pt] {};
+    \draw[black!8, thin] (-0.3, 1.2) -- (13.0, 1.2);
+    \draw[black!8, thin] (-0.3, -0.9) -- (13.0, -0.9);
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

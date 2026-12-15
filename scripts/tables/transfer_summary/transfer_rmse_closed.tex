@@ -1,0 +1,19 @@
+\begin{table}[h]
+\centering
+\small
+\caption{Transfer, regression only: \% RMSE closed by weak model. To pool across datasets with different y scales, each row's squared error is normalized by $\mathrm{var}(y_{query})$ before pooling (unitless; a naive ``predict mean'' baseline scores 1). $\%$ closed $= (\mathrm{NRMSE}_w - \mathrm{NRMSE}_i) / (\mathrm{NRMSE}_w - \mathrm{NRMSE}_s)$. $N_{pd}$ = (pair, dataset) cells; $N_{rows}$ = strong-win rows pooled. \emph{acc} = fraction of concepts accepted during transfer. $K$ = mean concepts injected.}
+\label{tab:transfer_rmse_closed}
+\begin{tabular}{lrrrrr}
+\toprule
+Model (when weak) & $N_{pd}$ & $N_{rows}$ & \% RMSE closed & acc & $K$ \\
+\midrule
+CARTE & 52 & 6383 & 7.4\% & 0.047 & 7.3 $\pm$ 6.5 \\
+Mitra & 33 & 3497 & 85.0\% & 0.024 & 3.6 $\pm$ 2.4 \\
+TabPFN & 17 & 1440 & 84.6\% & 0.040 & 4.6 $\pm$ 3.0 \\
+TabICL-v2 & 15 & 1297 & 95.4\% & 0.023 & 2.6 $\pm$ 1.1 \\
+TabDPT & 10 & 998 & 84.0\% & 0.016 & 2.4 $\pm$ 1.2 \\
+\midrule
+Overall & 127 & 13615 & 11.9\% & 0.036 & 5.0 $\pm$ 4.9 \\
+\bottomrule
+\end{tabular}
+\end{table}

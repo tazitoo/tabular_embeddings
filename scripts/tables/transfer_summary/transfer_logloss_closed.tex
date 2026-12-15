@@ -1,0 +1,20 @@
+\begin{table}[h]
+\centering
+\small
+\caption{Transfer, classification only: \% total log loss closed by weak model. Cross-entropy is summed across every strong-win row in every (pair, dataset) where the model is weak, weighting each row by the magnitude of its loss gap; $\%$ closed $= \sum (L_w - L_i)\, /\, \sum (L_w - L_s)$. $N_{pd}$ = (pair, dataset) cells; $N_{rows}$ = strong-win rows pooled. \emph{acc} = fraction of concepts accepted during transfer. $K$ = mean concepts injected.}
+\label{tab:transfer_logloss_closed}
+\begin{tabular}{lrrrrr}
+\toprule
+Model (when weak) & $N_{pd}$ & $N_{rows}$ & \% logloss closed & acc & $K$ \\
+\midrule
+CARTE & 174 & 19244 & 82.8\% & 0.152 & 20.7 $\pm$ 22.7 \\
+Mitra & 107 & 13300 & 97.1\% & 0.024 & 4.1 $\pm$ 1.5 \\
+TabDPT & 95 & 8968 & 94.4\% & 0.053 & 6.3 $\pm$ 14.4 \\
+TabPFN & 74 & 6920 & 90.4\% & 0.054 & 6.6 $\pm$ 10.1 \\
+TabICL & 66 & 5732 & 88.7\% & 0.025 & 3.2 $\pm$ 1.5 \\
+TabICL-v2 & 44 & 3651 & 93.9\% & 0.028 & 3.2 $\pm$ 1.8 \\
+\midrule
+Overall & 560 & 57815 & 87.7\% & 0.076 & 9.8 $\pm$ 16.2 \\
+\bottomrule
+\end{tabular}
+\end{table}

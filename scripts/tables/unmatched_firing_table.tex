@@ -1,0 +1,41 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{ll rrr c rrr}
+\toprule
+ & & \multicolumn{3}{c}{Classification} & & \multicolumn{3}{c}{Regression} \\
+\cmidrule(lr){3-5} \cmidrule(lr){7-9}
+Weak model & $n_{\text{lost}}$ & Feature & Strong & Freq & & Feature & Strong & Freq \\
+\midrule
+TabPFN & 8,490 & \texttt{f45} & TabICL-v2 & 42.8\% & & \texttt{f0} & TabICL-v2 & 49.2\% \\
+ &  & \texttt{f58} & TabICL-v2 & 42.8\% & & \texttt{f23} & TabICL-v2 & 49.2\% \\
+ &  & \texttt{f106} & TabICL-v2 & 42.8\% & & \texttt{f34} & TabICL-v2 & 49.2\% \\
+\addlinespace[2pt]
+TabICL & 6,239 & \texttt{f39} & TabICL-v2 & 35.9\% & & \multicolumn{3}{c}{---} \\
+ &  & \texttt{f45} & TabICL-v2 & 35.9\% & & & & \\
+ &  & \texttt{f58} & TabICL-v2 & 35.9\% & & & & \\
+\addlinespace[2pt]
+TabICL-v2 & 4,439 & \texttt{f16} & TabICL & 39.1\% & & \texttt{f4} & TabDPT & 60.4\% \\
+ &  & \texttt{f22} & TabICL & 39.1\% & & \texttt{f121} & TabDPT & 59.3\% \\
+ &  & \texttt{f29} & TabICL & 39.1\% & & \texttt{f52} & TabDPT & 58.8\% \\
+\addlinespace[2pt]
+TabDPT & 10,173 & \texttt{f45} & TabICL-v2 & 31.4\% & & \texttt{f0} & TabICL-v2 & 47.0\% \\
+ &  & \texttt{f58} & TabICL-v2 & 31.4\% & & \texttt{f3} & TabICL-v2 & 47.0\% \\
+ &  & \texttt{f106} & TabICL-v2 & 31.4\% & & \texttt{f22} & TabICL-v2 & 47.0\% \\
+\addlinespace[2pt]
+Mitra & 17,528 & \texttt{f45} & TabICL-v2 & 29.0\% & & \texttt{f0} & TabPFN & 34.7\% \\
+ &  & \texttt{f58} & TabICL-v2 & 29.0\% & & \texttt{f1} & TabPFN & 34.7\% \\
+ &  & \texttt{f106} & TabICL-v2 & 29.0\% & & \texttt{f5} & TabPFN & 34.7\% \\
+\addlinespace[2pt]
+CARTE & 25,297 & \texttt{f45} & TabICL-v2 & 21.9\% & & \texttt{f0} & TabPFN & 26.2\% \\
+ &  & \texttt{f58} & TabICL-v2 & 21.9\% & & \texttt{f1} & TabPFN & 26.2\% \\
+ &  & \texttt{f106} & TabICL-v2 & 21.9\% & & \texttt{f5} & TabPFN & 26.2\% \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\caption{%
+  Top-3 most frequently firing unmatched features on winning rows,   per weak model and task type.   \emph{Freq} = fraction of rows the weak model lost on which the   feature fires (activation $> 0$).   No ablation ranking or importance weighting --- purely observational   presence. TabICL is classification-only.
+}
+\label{tab:firing_freq}
+\end{table}

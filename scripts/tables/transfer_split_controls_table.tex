@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{l r r r r}
+\toprule
+Transfer arm & full $\Delta$ & on-only & off-only & on-energy \\
+\midrule
+trained unmatched, no search ($m{=}5$) & 0.66 & 0.65 & 0.18 & 0.55 \\
+random dict, no search ($m{=}5$) & 0.07 & 0.09 & 0.02 & 0.40 \\
+trained unmatched, greedy search & 0.99 & 0.96 & 0.40 & 0.46 \\
+\bottomrule
+\end{tabular}
+\caption{%
+  On/off-manifold intervention controls. Each transfer arm's deployed   delta is split against the recipient's active subspace; the on- and   off-manifold components are norm-matched to the full delta and injected.   Columns: per-dataset median gap closed (clamped to $[0,1]$) for the full   delta, on-manifold-only, and off-manifold-only, and the on-manifold share   of injected energy. No-search arms read at the menu matched to the   greedy's budget. Comparing trained vs random isolates the dictionary's   role; comparing no-search vs greedy isolates the search's. Mitra-recipient   datasets excluded.
+}
+\label{tab:split_controls}
+\end{table}
