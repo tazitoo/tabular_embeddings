@@ -923,3 +923,47 @@ def batched_intervention_sequential(
 
 # Backward compat alias
 batched_ablation_sequential = batched_intervention_sequential
+
+
+def pack_step_records(steps_by_row, pred_shape, min_steps=0):
+    """Pad per-row records of accepted search steps into fixed-width arrays.
+
+    steps_by_row[r] lists, in order, every step the search accepted on row r as
+    (prediction after the step, [(feature index, sign), ...]). A step adds one
+    to three features. Nothing is dropped: the arrays are as wide as the
+    longest row needs.
+
+    Returns a dict of arrays, with S = max(longest row, min_steps) steps and
+    W = the largest number of features accepted on any row (at least 1):
+      step_preds         (n, S, *pred_shape) float32, NaN where unused
+      step_features      (n, S, 3) int32, -1 where unused
+      step_signs         (n, S, 3) int8, 0 where unused
+      step_sizes         (n, S) int8, number of features added at the step
+      selected_features  (n, W) int32, all accepted features in order, -1 pad
+      selected_signs     (n, W) int8, 0 pad
+    """
+    n = len(steps_by_row)
+    n_steps = max([min_steps] + [len(steps) for steps in steps_by_row])
+    width = max([1] + [sum(len(feats) for _, feats in steps) for steps in steps_by_row])
+    step_preds = np.full((n, n_steps) + tuple(pred_shape), np.nan, dtype=np.float32)
+    step_features = np.full((n, n_steps, 3), -1, dtype=np.int32)
+    step_signs = np.zeros((n, n_steps, 3), dtype=np.int8)
+    step_sizes = np.zeros((n, n_steps), dtype=np.int8)
+    selected_features = np.full((n, width), -1, dtype=np.int32)
+    selected_signs = np.zeros((n, width), dtype=np.int8)
+    for r, steps in enumerate(steps_by_row):
+        k = 0
+        for s, (pred, feats) in enumerate(steps):
+            step_preds[r, s] = pred
+            step_sizes[r, s] = len(feats)
+            for i, (feature, sign) in enumerate(feats):
+                step_features[r, s, i] = feature
+                step_signs[r, s, i] = sign
+                selected_features[r, k] = feature
+                selected_signs[r, k] = sign
+                k += 1
+    return {
+        "step_preds": step_preds, "step_features": step_features,
+        "step_signs": step_signs, "step_sizes": step_sizes,
+        "selected_features": selected_features, "selected_signs": selected_signs,
+    }

@@ -52,7 +52,7 @@ from scripts.intervention.intervene_lib import (
     load_dataset_context, load_test_embeddings,
     compute_per_row_loss, compute_importance_metric,
     batched_ablation, batched_ablation_sequential,
-    MitraTail, SEQUENTIAL_MODELS,
+    MitraTail, SEQUENTIAL_MODELS, pack_step_records,
     MODEL_KEY_TO_LABEL_KEY,
 )
 from scripts.matching.utils import load_norm_stats as load_norm_stats_matching
@@ -295,10 +295,9 @@ def run_dataset(
     # Per-step diagnostics (mirrors transfer_sweep_v2 layout)
     MAX_STEPS = 20
     pred_shape_suffix = baseline_preds_s.shape[1:] if baseline_preds_s.ndim > 1 else ()
-    step_preds = np.full((n_query, MAX_STEPS) + pred_shape_suffix,
-                         np.nan, dtype=np.float32)
-    step_features = np.full((n_query, MAX_STEPS, 3), -1, dtype=np.int32)
-    step_sizes = np.zeros((n_query, MAX_STEPS), dtype=np.int8)
+    # Every accepted step is kept; padded to the longest row (at least
+    # MAX_STEPS wide) by pack_step_records after the loop.
+    steps_by_row = [[] for _ in range(n_query)]
 
     # Per-feature predictions: cumulative removal one feature at a time
     MAX_FEAT_STEPS = 20
@@ -387,7 +386,6 @@ def run_dataset(
         best_pred = baseline_preds_s[r]
         accepted_combo = ()
         offset = 0
-        step_idx = 0
 
         while offset < K:
             batch_end = min(offset + batch_size, K)
@@ -436,12 +434,10 @@ def run_dataset(
                 current_dist = best_c_dist
                 best_pred = cand_preds[best_c]
 
-                if step_idx < MAX_STEPS:
-                    step_preds[r, step_idx] = best_pred
-                    step_sizes[r, step_idx] = len(accepted_subset)
-                    for si, j in enumerate(accepted_subset[:3]):
-                        step_features[r, step_idx, si] = ranked[j]
-                step_idx += 1
+                # Record the step: prediction after it and the concepts it
+                # removed (sign -1).
+                steps_by_row[r].append(
+                    (best_pred, [(ranked[j], -1) for j in accepted_subset]))
 
                 # Early stop: check if gc crossed tolerance
                 if baseline_preds_s.ndim == 2:
@@ -510,6 +506,8 @@ def run_dataset(
     valid_k = optimal_k[strong_wins]
     valid_gc = gap_closed[strong_wins]
 
+    packed_steps = pack_step_records(steps_by_row, pred_shape_suffix, min_steps=MAX_STEPS)
+
     # Pad selected features to fixed width for NPZ storage
     # -1 = unused slot
     max_selected = max((len(sf) for sf in selected_features), default=0)
@@ -547,9 +545,9 @@ def run_dataset(
         "metric_name": metric_name,
         "feature_indices": feature_indices,
         "selected_features": selected_arr,
-        "step_preds": step_preds,
-        "step_features": step_features,
-        "step_sizes": step_sizes,
+        "step_preds": packed_steps["step_preds"],
+        "step_features": packed_steps["step_features"],
+        "step_sizes": packed_steps["step_sizes"],
         "feature_preds": feature_preds,
         "y_query": y_query.astype(np.float32),
         "row_indices": row_indices.astype(np.int32),

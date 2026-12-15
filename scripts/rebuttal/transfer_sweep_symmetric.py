@@ -47,7 +47,7 @@ from scripts.intervention.intervene_lib import (
     load_dataset_context, load_test_embeddings,
     compute_per_row_loss, compute_importance_metric,
     batched_intervention, batched_intervention_sequential,
-    MitraTail, SEQUENTIAL_MODELS,
+    MitraTail, SEQUENTIAL_MODELS, pack_step_records,
 )
 from scripts.matching.utils import load_norm_stats as load_norm_stats_matching
 from scripts.intervention.transfer_virtual_nodes import (
@@ -532,13 +532,11 @@ def run_dataset(
     # every accepted greedy step and which features were added at that step.
     # Each step may add 1-3 features (the subset-size upper bound in the
     # combinatorial search). Unused positions are NaN / -1.
+    # Every accepted step is kept; the arrays are padded to the longest row
+    # (at least MAX_STEPS wide) by pack_step_records after the loop.
     MAX_STEPS = 20
     pred_shape_suffix = baseline_preds_w.shape[1:]  # () for regression, (C,) for cls
-    step_preds = np.full((n_query, MAX_STEPS) + pred_shape_suffix,
-                         np.nan, dtype=np.float32)
-    step_features = np.full((n_query, MAX_STEPS, 3), -1, dtype=np.int32)
-    step_sizes = np.zeros((n_query, MAX_STEPS), dtype=np.int8)
-    selected_features = np.full((n_query, MAX_STEPS * 3), -1, dtype=np.int32)
+    steps_by_row = [[] for _ in range(n_query)]
     # Deployed delta per row: the actual transferred contribution injected into
     # the recipient (sum of accepted signed per-feature deltas), raw recipient
     # embedding space. Zero on non-intervened rows. Used for the intervention-
@@ -624,75 +622,72 @@ def run_dataset(
             gap_closed[r] = 1.0
             continue
 
-        # Combinatorial batching (same as ablation_sweep)
+        def overshoots(p):
+            """True if the prediction went past the strong model's."""
+            if baseline_preds_w.ndim == 2:
+                p_int, p_s, p_w = p[y_r], strong_preds[r, y_r], baseline_preds_w[r, y_r]
+            else:
+                p_int, p_s, p_w = float(p), float(strong_preds[r]), float(baseline_preds_w[r])
+            return bool((p_w < p_s and p_int > p_s) or (p_w > p_s and p_int < p_s))
+
+        def predict_subsets(subsets):
+            """Predictions with each subset's deltas added to those already accepted."""
+            with torch.no_grad():
+                accepted = torch.zeros(d_target, dtype=torch.float32, device=device)
+                for j in accepted_combo:
+                    accepted += per_feature_deltas[j]
+                deltas_batch = []
+                for subset in subsets:
+                    d = accepted.clone()
+                    for j in subset:
+                        d += per_feature_deltas[j]
+                    deltas_batch.append(d)
+                deltas_batch = torch.stack(deltas_batch)
+            if use_sequential and not use_mitra:
+                return batched_intervention_sequential(
+                    tail_w, X_row, deltas_batch, query_idx=r)
+            return batched_intervention(
+                tail_w, X_row, deltas_batch, inject_context=False)
+
+        # Combinatorial batching (same as ablation_sweep), over six concepts
+        # (twelve signed candidates) at a time.
         batch_size = min(12, K)
         current_dist = dist_to_strong(baseline_preds_w[r])
         best_pred = baseline_preds_w[r]
         accepted_combo = ()
         offset = 0
         X_row = X_query_w[r:r + 1]
-        step_idx = 0  # per-row step counter for step_preds/step_features
 
         while offset < K:
             batch_end = min(offset + batch_size, K)
             batch_indices = list(range(offset, batch_end))
-            n_batch = len(batch_indices)
 
-            all_subsets = []
-            for order in range(1, min(4, n_batch + 1)):
-                all_subsets.extend(combos(batch_indices, order))
+            # One sign per concept: candidates come as (+delta, -delta) pairs.
+            # Score each alone on top of what is already accepted and keep the
+            # sign that lands closer to the strong model (a sign that goes past
+            # it loses to one that does not).
+            single_preds = predict_subsets([(j,) for j in batch_indices])
+            single_rank = {
+                j: (overshoots(single_preds[i]), dist_to_strong(single_preds[i]))
+                for i, j in enumerate(batch_indices)}
+            signed = [min(batch_indices[i:i + 2], key=single_rank.__getitem__)
+                      for i in range(0, len(batch_indices), 2)]
 
+            # Subsets of one to three of those signed concepts.
+            all_subsets = [(j,) for j in signed]
+            cand_preds = single_preds[[batch_indices.index(j) for j in signed]]
+            larger = [s for order in (2, 3) for s in combos(signed, order)]
+            if larger:
+                all_subsets.extend(larger)
+                cand_preds = np.concatenate([cand_preds, predict_subsets(larger)])
             n_combos = len(all_subsets)
-            if n_combos == 0:
-                break
-
-            # Build cumulative deltas: accepted so far + each candidate subset
-            with torch.no_grad():
-                combo_deltas = []
-                for subset in all_subsets:
-                    d = torch.zeros(d_target, dtype=torch.float32, device=device)
-                    for j in accepted_combo:
-                        d += per_feature_deltas[j]
-                    for j in subset:
-                        d += per_feature_deltas[j]
-                    combo_deltas.append(d)
-                deltas_batch = torch.stack(combo_deltas)
-
-            if use_mitra:
-                cand_preds = batched_intervention(
-                    tail_w, X_row, deltas_batch, inject_context=False)
-            elif use_sequential:
-                cand_preds = batched_intervention_sequential(
-                    tail_w, X_row, deltas_batch, query_idx=r)
-            else:
-                cand_preds = batched_intervention(
-                    tail_w, X_row, deltas_batch, inject_context=False)
 
             # Find best subset (reject overshoots past the strong model)
             best_c = None
             best_c_dist = current_dist
             for c in range(n_combos):
                 d = dist_to_strong(cand_preds[c])
-                if d < best_c_dist:
-                    # Overshoot check: prediction should stay between
-                    # baseline weak and strong, not go past strong
-                    if baseline_preds_w.ndim == 2:
-                        p_intervened = cand_preds[c][y_r]
-                        p_strong = strong_preds[r, y_r]
-                        p_weak = baseline_preds_w[r, y_r]
-                        # Reject if intervened overshot past strong
-                        if p_weak < p_strong and p_intervened > p_strong:
-                            continue
-                        if p_weak > p_strong and p_intervened < p_strong:
-                            continue
-                    else:
-                        p_intervened = float(cand_preds[c])
-                        p_strong = float(strong_preds[r])
-                        p_weak = float(baseline_preds_w[r])
-                        if p_weak < p_strong and p_intervened > p_strong:
-                            continue
-                        if p_weak > p_strong and p_intervened < p_strong:
-                            continue
+                if d < best_c_dist and not overshoots(cand_preds[c]):
                     best_c = c
                     best_c_dist = d
 
@@ -702,13 +697,10 @@ def run_dataset(
                 current_dist = best_c_dist
                 best_pred = cand_preds[best_c]
 
-                # Record per-step state (cap at MAX_STEPS)
-                if step_idx < MAX_STEPS:
-                    step_preds[r, step_idx] = best_pred
-                    step_sizes[r, step_idx] = len(accepted_subset)
-                    for si, j in enumerate(accepted_subset[:3]):
-                        step_features[r, step_idx, si] = delta_to_feature[j][0]
-                step_idx += 1
+                # Record the step: prediction after it and the signed
+                # concepts it added.
+                steps_by_row[r].append(
+                    (best_pred, [delta_to_feature[j] for j in accepted_subset]))
 
                 # Early stop: check if gc crossed tolerance
                 if baseline_preds_w.ndim == 2:
@@ -724,13 +716,6 @@ def run_dataset(
                     break
 
             offset = batch_end
-
-        # Flat ordered list of accepted feature indices (LOO-ranked, filtered
-        # to accepted, with duplicates possible if both +/- directions of the
-        # same feature were accepted).
-        flat = [delta_to_feature[j][0] for j in accepted_combo]
-        for i, fi in enumerate(flat[:selected_features.shape[1]]):
-            selected_features[r, i] = fi
 
         # Track which features were tried and accepted
         tried_features = set(fi for _, fi, _ in firing_unmatched)
@@ -844,14 +829,13 @@ def run_dataset(
         # Per-step diagnostics: predictions and accepted features after each
         # greedy batch step. Enables post-hoc computation of true per-step
         # |Δpred| decay. See comment above the loop for layout.
-        "step_preds": step_preds,
-        "step_features": step_features,
-        "step_sizes": step_sizes,
+        # step_preds, step_features, step_signs, step_sizes, selected_features,
+        # selected_signs: every accepted step, see pack_step_records.
+        **pack_step_records(steps_by_row, pred_shape_suffix, min_steps=MAX_STEPS),
         # Actual deployed transfer delta per row (raw recipient emb space), for
         # the intervention-vs-embedding subspace analysis (ofnL Q2).
         "deployed_delta": deployed_delta,
         "feature_preds": feature_preds,
-        "selected_features": selected_features,
         # Per-feature acceptance: which concepts transferred successfully
         # Arrays of (feature_idx, n_tried, n_accepted) for post-analysis
         "feature_acceptance": np.array(
